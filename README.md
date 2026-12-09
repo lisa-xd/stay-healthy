@@ -1,13 +1,13 @@
-# Stay Healthy ⚫ · Next.js (Vercel-ready)
+# Stay Healthy ⚫ · Next.js (Render / Vercel-ready)
 
 A dark, **#000** streaming front-end for your PornAPI catalogue — light, high-contrast links,
 a warm healthy palette (rose → peach, mint accents), the custom logo, and fully responsive
 desktop / tablet / mobile layouts.
 
 **Version 2:** the standalone Express server is gone. This is a full **Next.js 14 (App Router)**
-app where the API proxy lives in **serverless route handlers** — so it deploys to **Vercel**
-with no server to manage. Your PornAPI key stays in server-side environment variables and is
-never shipped to the browser.
+app where the API proxy lives in **server route handlers**. It runs as a Node web service on
+Render or as serverless functions on Vercel. Your PornAPI key stays in server-side environment
+variables and is never shipped to the browser.
 
 ---
 
@@ -15,11 +15,11 @@ never shipped to the browser.
 
 | | Express build (v1) | Next.js build (v2, this one) |
 |---|---|---|
-| Hosting | Needs a long-lived Node process (VPS, Render, Railway…) | **Vercel only** — static pages from the CDN, API routes as serverless functions |
-| API proxy | One Express middleware | 12 file-based route handlers under `app/api/` |
+| Hosting | Needs a long-lived Node process (VPS, Render, Railway…) | Node web service on Render, or serverless functions on Vercel |
+| API proxy | One Express middleware | File-based route handlers under `app/api/` |
 | Caching | In-memory `Map` (dies with the process) | CDN `s-maxage` / `stale-while-revalidate` response headers |
-| Scaling | You scale the box | Vercel scales automatically, per-request |
-| Config | `.env` file | Vercel → Settings → Environment Variables |
+| Scaling | You scale the box | Managed by the hosting provider |
+| Config | `.env` file | Hosting provider → Environment Variables |
 
 Both builds share the same CSS theme, logo, and UI logic — the Next.js version just swaps
 the transport for serverless route handlers.
@@ -37,16 +37,34 @@ npm run dev                       # → http://localhost:3000
 ```
 
 `PORNAPI_KEY` is **server-only**. Do not rename it to `NEXT_PUBLIC_PORNAPI_KEY` and do not
-commit `.env.local`. After changing an environment variable, restart `next dev`; on Vercel,
-redeploy so the serverless functions pick up the new value.
+commit `.env.local`. After changing an environment variable, restart `next dev`; on Render or
+Vercel, redeploy so the running service picks up the new value.
 
 Node **18.18+**. No database, no build config to edit.
 
 ---
 
-## 3 · Deploy to Vercel
+## 3 · Deploy
 
-### Option A — Dashboard (no CLI needed)
+### Option A — Render (Node web service)
+
+Create a **Web Service** from this repository and use:
+
+| Setting | Value |
+|---|---|
+| Language | Node |
+| Build command | `npm ci && npm run build` |
+| Start command | `npm run start -- -H 0.0.0.0 -p $PORT` |
+| Health check path | `/api/health` |
+
+Add the same environment variables listed below. Render provides `RENDER_EXTERNAL_URL`
+automatically; the API proxy uses it as the provider-facing `Origin`/`Referer`. You can override
+the public site URL with `SITE_URL` if needed.
+
+Do **not** choose a Render Static Site for this project: static hosting cannot run the
+server-side `/api/*` proxy or protect `PORNAPI_KEY`.
+
+### Option B — Vercel dashboard (no CLI needed)
 
 1. Push this folder to a Git repo (GitHub / GitLab / Bitbucket).
 2. **vercel.com → Add New → Project → Import** the repo.
@@ -63,7 +81,7 @@ Node **18.18+**. No database, no build config to edit.
 
 5. **Deploy.** Done — the site and the `/api/*` proxy are live on your `*.vercel.app` domain.
 
-### Option B — CLI
+### Option C — Vercel CLI
 
 ```bash
 npm i -g vercel
@@ -77,7 +95,7 @@ vercel --prod             # production
 The PornAPI **player only plays on approved domains**. In the PornAPI portal
 (My app → Domains) add:
 
-- your production domain (`your-site.vercel.app` or a custom domain), and
+- your production domain (`your-site.onrender.com`, `your-site.vercel.app`, or a custom domain), and
 - `localhost` while developing.
 
 Until the domain is approved you'll see the provider's "Video unavailable — embedding is
@@ -123,9 +141,11 @@ stay-healthy-next/
   when requested), falling back to `?vl_embed=<id>` only when the provider omits it.
 - Each route under `app/api/` is a thin serverless function using that helper.
 - Caching: short `public, s-maxage=…, stale-while-revalidate=…` response headers on lists and
-  longer ones on stats/taxonomies, so Vercel's CDN absorbs traffic and you stay comfortably
+  longer ones on stats/taxonomies, so the hosting CDN absorbs traffic and you stay comfortably
   inside your PornAPI rate limits. Upstream fetches use `no-store` so authenticated responses
-  are never mixed between keys.
+  are never mixed between keys. Requests include a normal user agent plus the deployment's
+  `Origin`/`Referer` when available. If a host rejects the `Authorization` header with a 403,
+  the proxy retries once using the documented `X-VL-Key` header alone.
 - Errors map to clean JSON: `400` for bad ids / short searches, `502/504` when upstream fails,
   upstream `401/429` passed through with their message.
 
@@ -160,11 +180,13 @@ verified this way against the documented response shapes.
 2. Open `/api/health?deep=1`. This makes one real request to the provider's `/stats` endpoint
    and reports whether the key, network and `PORNAPI_BASE` are working.
 3. Open `/api/config` to confirm the configured API base (the key itself is never returned).
-4. After adding or rotating a key, restart local development or redeploy on Vercel. Environment
-   changes do not update an already-running server.
-5. A `401`/`403` means the key was rejected; `429` means the provider's rate limit or quota was
-   reached. The UI now shows these errors with a working **Try again** button instead of a
-   permanent skeleton or misleading sample cards.
+4. After adding or rotating a key, restart local development or redeploy on Render/Vercel.
+   Environment changes do not update an already-running server.
+5. A `401` means the key was rejected. A `403` means access was blocked: verify `PORNAPI_BASE`,
+   approve the deployment domain in PornAPI, and check whether the provider is blocking the
+   host's IP. `429` means the provider's rate limit or quota was reached. The UI shows these
+   errors with a working **Try again** button instead of a permanent skeleton or misleading
+   sample cards.
 
 The client aborts stalled requests after 15 seconds, and the server aborts upstream requests
 after 12 seconds, so a failed connection cannot leave the grid loading forever.

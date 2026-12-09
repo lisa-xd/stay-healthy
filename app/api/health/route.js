@@ -26,6 +26,10 @@ export async function GET(req) {
     service: 'stay-healthy',
     keyConfigured: true,
     upstreamStatus: result.status,
-    ...(result.status === 200 ? {} : { error: result.body && result.body.error }),
+    ...(result.status === 200 ? {} : {
+      error: result.body && result.body.error,
+      code: result.body && result.body.code,
+      detail: result.body && result.body.detail,
+    }),
   }, result.status === 200 ? 200 : 503);
 }
