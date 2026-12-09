@@ -3,22 +3,20 @@
 /* ============================================================================
    Stay Healthy — client shell.
    The markup is identical to the verified static build: header, hero, browse
-   grid, watch dialog, age gate and footer. All behaviour lives in app.js and
+   grid, watch dialog, age gate and footer. All behaviour lives in lib/ui.js and
    talks only to this site's own /api/* route handlers (serverless on Vercel).
    ========================================================================== */
 
 import { useEffect } from 'react';
+import boot from '@/lib/ui';
 
 const SKELETONS = 12;
 
 export default function Site({ keyConfigured }) {
   useEffect(() => {
-    let cleanup = () => {};
-    // @ts-ignore — plain JS module, executes once after hydration
-    import('@/public/assets/js/app.js')
-      .then((mod) => { if (mod && mod.default) cleanup = mod.default() || cleanup; })
-      .catch((err) => console.error('Stay Healthy UI failed to start', err));
-    return () => cleanup();
+    // The UI is bundled with the client component, so a missing public chunk
+    // can never leave the server-rendered page stuck on its loading skeleton.
+    boot();
   }, []);
 
   return (
@@ -309,7 +307,7 @@ export default function Site({ keyConfigured }) {
   </div>
 </dialog>
 
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div className="toast" id="toast" role="status" aria-live="polite"></div>
     </>
   );
 }

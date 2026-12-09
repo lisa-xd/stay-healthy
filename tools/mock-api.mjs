@@ -5,10 +5,11 @@
    channel, tags, stats…) so you can verify the UI without spending quota.
 
    Usage:
-     node tools/mock-api.mjs
-     PORNAPI_KEY=test PORNAPI_BASE=http://127.0.0.1:3999 PORT=3100 node server.js
+  node tools/mock-api.mjs
+  PORNAPI_KEY=test PORNAPI_BASE=http://127.0.0.1:3999 npm run dev
 
-   Then open http://localhost:3100
+Then open http://localhost:3000. Set MOCK_EXPECTED_KEY to make the mock verify the
+Authorization/X-VL-Key header, or MOCK_MODE=unauthorized / rate-limit to test errors.
    ========================================================================== */
 
 import http from 'node:http';
@@ -71,6 +72,15 @@ const server = http.createServer((req, res) => {
     const id = Number(p.split('/').pop().replace('.svg', '')) || 0;
     res.writeHead(200, { 'content-type': 'image/svg+xml' }); res.end(thumb(id)); return;
   }
+
+  const providedKey = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim()
+    || String(req.headers['x-vl-key'] || '').trim();
+  if (process.env.MOCK_EXPECTED_KEY && providedKey !== process.env.MOCK_EXPECTED_KEY) {
+    return json({ message: 'Invalid API key.' }, 401);
+  }
+  if (process.env.MOCK_MODE === 'unauthorized') return json({ message: 'Invalid API key.' }, 401);
+  if (process.env.MOCK_MODE === 'rate-limit') return json({ message: 'Rate limit exceeded.' }, 429);
+
   if (p.endsWith('/stats')) return json({ total_videos: 163478, default_per_page: 20, max_per_page: 100, total_pages: 8174, taxonomy_counts: { tags: 2622, channels: 972, networks: 274, actors: 23489 }, last_updated: '2026-12-09T09:00:00Z' });
   if (p.endsWith('/taxonomies')) return json({ tags: { items: [], total: 0 }, channels: { items: [], total: 0 }, networks: { items: [], total: 0 }, actors: { items: [], total: 0 } });
   if (/\/videos\/\d+$/.test(p)) {
