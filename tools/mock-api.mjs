@@ -8,8 +8,10 @@
   node tools/mock-api.mjs
   PORNAPI_KEY=test PORNAPI_BASE=http://127.0.0.1:3999 npm run dev
 
-Then open http://localhost:3000. Set MOCK_EXPECTED_KEY to make the mock verify the
-Authorization/X-VL-Key header, or MOCK_MODE=unauthorized / rate-limit to test errors.
+Then open http://localhost:3000. Set MOCK_EXPECTED_KEY, MOCK_EXPECTED_ORIGIN, or
+MOCK_EXPECTED_UA to make the mock verify request headers. Set MOCK_REQUIRE_HEADER_ONLY=1
+to reject Authorization and exercise the X-VL-Key fallback. Use
+MOCK_MODE=unauthorized / forbidden / rate-limit to test error responses.
    ========================================================================== */
 
 import http from 'node:http';
@@ -66,7 +68,16 @@ const items = titles.map((t, i) => ({
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
-  const json = (o, code = 200) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(o)); };
+  const json = (o, code = 200, headers = {}) => {
+    res.writeHead(code, {
+      'content-type': 'application/json',
+      'access-control-allow-origin': '*',
+      'x-ratelimit-limit': '30',
+      'x-ratelimit-remaining': '29',
+      ...headers,
+    });
+    res.end(JSON.stringify(o));
+  };
 
   if (p.startsWith('/thumb/')) {
     const id = Number(p.split('/').pop().replace('.svg', '')) || 0;
@@ -78,15 +89,58 @@ const server = http.createServer((req, res) => {
   if (process.env.MOCK_EXPECTED_KEY && providedKey !== process.env.MOCK_EXPECTED_KEY) {
     return json({ message: 'Invalid API key.' }, 401);
   }
+  if (process.env.MOCK_REQUIRE_HEADER_ONLY && req.headers.authorization) {
+    return json({ message: 'Authorization header not accepted.' }, 403);
+  }
+  if (process.env.MOCK_EXPECTED_ORIGIN && req.headers.origin !== process.env.MOCK_EXPECTED_ORIGIN) {
+    return json({ message: 'Origin not approved.' }, 403);
+  }
+  if (process.env.MOCK_EXPECTED_UA && !String(req.headers['user-agent'] || '').includes(process.env.MOCK_EXPECTED_UA)) {
+    return json({ message: 'User agent not accepted.' }, 403);
+  }
   if (process.env.MOCK_MODE === 'unauthorized') return json({ message: 'Invalid API key.' }, 401);
-  if (process.env.MOCK_MODE === 'rate-limit') return json({ message: 'Rate limit exceeded.' }, 429);
+  if (process.env.MOCK_MODE === 'forbidden') return json({ message: 'Access denied for this host.' }, 403);
+  if (process.env.MOCK_MODE === 'rate-limit') {
+    return json({ message: 'Rate limit exceeded.' }, 429, { 'retry-after': '30', 'x-ratelimit-remaining': '0' });
+  }
 
   if (p.endsWith('/stats')) return json({ total_videos: 163478, default_per_page: 20, max_per_page: 100, total_pages: 8174, taxonomy_counts: { tags: 2622, channels: 972, networks: 274, actors: 23489 }, last_updated: '2026-12-09T09:00:00Z' });
   if (p.endsWith('/taxonomies')) return json({ tags: { items: [], total: 0 }, channels: { items: [], total: 0 }, networks: { items: [], total: 0 }, actors: { items: [], total: 0 } });
+  if (/\/player\/\d+$/.test(p)) {
+    const id = Number(p.split('/').pop());
+    const v = items.find((x) => x.id === id) || items[0];
+    return json({
+      id: v.id,
+      title: v.title,
+      embed_url: v.embed_url,
+      embed_code: `<iframe src="${v.embed_url}"></iframe>`,
+      poster: v.poster,
+      duration_seconds: v.duration_seconds,
+      available_qualities: ['1080p', '720p'],
+    });
+  }
   if (/\/videos\/\d+$/.test(p)) {
     const id = Number(p.split('/').pop());
     const v = items.find((x) => x.id === id) || items[0];
     return json({ ...v, network: { name: 'StayWell Studio', slug: 'sw' }, embed_code: '<iframe></iframe>', available_qualities: ['1080p', '720p'], created_at: '2026-12-01T10:00:00Z' });
+  }
+  const taxonomy = ['tags', 'channels', 'networks', 'actors'].find((name) => p.endsWith('/' + name));
+  if (taxonomy) {
+    const source = taxonomy === 'tags'
+      ? items.flatMap((v) => v.tags)
+      : taxonomy === 'actors'
+        ? items.flatMap((v) => v.actors.map((actor) => actor.name))
+        : items.map((v) => v.channel.name);
+    const names = [...new Set(source)];
+    const q = (u.searchParams.get('q') || '').toLowerCase();
+    const filtered = q ? names.filter((name) => name.toLowerCase().includes(q)) : names;
+    const page = Number(u.searchParams.get('page') || 1);
+    const per = Number(u.searchParams.get('per_page') || 100);
+    const list = filtered.map((name, index) => ({ name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), video_count: items.length - index }));
+    return json({
+      items: list.slice((page - 1) * per, page * per),
+      pagination: { page, per_page: per, total: list.length, total_pages: Math.ceil(list.length / per), has_prev: page > 1, has_next: page * per < list.length },
+    });
   }
   if (p.endsWith('/videos') || p.endsWith('/search')) {
     const page = Number(u.searchParams.get('page') || 1);

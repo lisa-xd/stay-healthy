@@ -1,8 +1,10 @@
-import { upstreamGet, pickQuery, jsonNoStore } from '@/lib/pornapi';
+import { upstreamGet, parseQuery, proxyJson } from '@/lib/pornapi';
 
 export const runtime = 'nodejs';
 
 export async function GET(req) {
-  const { status, body } = await upstreamGet('/channels', pickQuery(req, '/channels'));
-  return jsonNoStore(body, status, { 'Cache-Control': status === 200 ? 'public, s-maxage=30, stale-while-revalidate=120' : 'no-store' });
+  const parsed = parseQuery(req, '/channels');
+  if (parsed.error) return proxyJson({ status: 400, body: parsed.error });
+  const result = await upstreamGet('/channels', parsed.query);
+  return proxyJson(result, 'public, s-maxage=30, stale-while-revalidate=120');
 }
