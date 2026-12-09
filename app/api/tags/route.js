@@ -1,10 +1,7 @@
-import { upstreamGet, parseQuery, proxyJson } from '@/lib/pornapi';
+import { jsonNoStore } from '@/lib/providers';
 
 export const runtime = 'nodejs';
 
-export async function GET(req) {
-  const parsed = parseQuery(req, '/tags');
-  if (parsed.error) return proxyJson({ status: 400, body: parsed.error });
-  const result = await upstreamGet('/tags', parsed.query);
-  return proxyJson(result, 'public, s-maxage=30, stale-while-revalidate=120');
+export async function GET() {
+  return jsonNoStore({ items: [], pagination: { page: 1, per_page: 20, total: 0, total_pages: 1, has_prev: false, has_next: false } });
 }

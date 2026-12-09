@@ -1,10 +1,13 @@
-import { upstreamGet, parseQuery, proxyJson } from '@/lib/pornapi';
+import { PROVIDERS, jsonNoStore } from '@/lib/providers';
 
 export const runtime = 'nodejs';
 
-export async function GET(req) {
-  const parsed = parseQuery(req, '/taxonomies');
-  if (parsed.error) return proxyJson({ status: 400, body: parsed.error });
-  const result = await upstreamGet('/taxonomies', parsed.query);
-  return proxyJson(result, 'public, s-maxage=60, stale-while-revalidate=300');
+export async function GET() {
+  const list = PROVIDERS.filter((p) => p.id !== 'all').map((p) => ({ name: p.label, slug: p.id }));
+  return jsonNoStore({
+    tags: { items: [], total: 0 },
+    channels: { items: list, total: list.length },
+    networks: { items: list, total: list.length },
+    actors: { items: [], total: 0 },
+  });
 }

@@ -523,6 +523,7 @@ a:hover { color: var(--link-hover); }
   font-weight: 800;
 }
 .browse-sub { margin: 0; color: var(--muted); font-size: 14.5px; }
+.browse-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 .sort {
   display: inline-flex;

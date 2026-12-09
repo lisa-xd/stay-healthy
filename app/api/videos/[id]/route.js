@@ -1,12 +1,12 @@
-import { upstreamGet, proxyJson } from '@/lib/pornapi';
+import { getVideoPlayer, proxyJson } from '@/lib/providers';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function GET(req, { params }) {
-  const id = String(params.id || '');
-  if (!/^\d+$/.test(id)) return proxyJson({ status: 400, body: { error: 'Video id must be numeric.', code: 'INVALID_ID' } });
-  const result = await upstreamGet('/videos/' + id, {}, {
-    autoplay: req.nextUrl.searchParams.get('autoplay') === '1',
-  });
-  return proxyJson(result, 'private, max-age=10');
+  const id = String(params.id || '').trim();
+  const sourceHint = req.nextUrl.searchParams.get('source') || '';
+  const autoplay = req.nextUrl.searchParams.get('autoplay') === '1';
+  const result = await getVideoPlayer(id, { sourceHint, autoplay });
+  return proxyJson(result, 'private, max-age=30');
 }

@@ -1,36 +1,33 @@
-import { keyConfigured, upstreamGet, jsonNoStore } from '@/lib/pornapi';
+import { PROVIDERS, listVideos, jsonNoStore } from '@/lib/providers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
-  const configured = keyConfigured();
   const deep = req.nextUrl.searchParams.get('deep') === '1';
 
   if (!deep) {
-    return jsonNoStore({ ok: true, service: 'stay-healthy', keyConfigured: configured });
-  }
-
-  if (!configured) {
     return jsonNoStore({
-      ok: false,
+      ok: true,
       service: 'stay-healthy',
-      keyConfigured: false,
-      error: 'PORNAPI_KEY is not configured on the server.',
-    }, 503);
+      keyRequired: false,
+      providers: PROVIDERS.map((p) => p.id),
+    });
   }
 
-  const result = await upstreamGet('/stats');
+  const checks = await Promise.all(
+    PROVIDERS.filter((p) => p.id !== 'all').map(async (p) => {
+      const res = await listVideos({ source: p.id, page: 1, perPage: 1 });
+      return [p.id, { ok: res.status === 200, count: res.body?.items?.length || 0, error: res.body?.error }];
+    })
+  );
+
+  const statusMap = Object.fromEntries(checks);
+  const anyOk = Object.values(statusMap).some((s) => s.ok);
   return jsonNoStore({
-    ok: result.status === 200,
+    ok: anyOk,
     service: 'stay-healthy',
-    keyConfigured: true,
-    upstreamStatus: result.status,
-    rateLimit: result.headers || {},
-    ...(result.status === 200 ? {} : {
-      error: result.body && result.body.error,
-      code: result.body && result.body.code,
-      detail: result.body && result.body.detail,
-    }),
-  }, result.status === 200 ? 200 : 503);
+    keyRequired: false,
+    providers: statusMap,
+  }, anyOk ? 200 : 503);
 }
