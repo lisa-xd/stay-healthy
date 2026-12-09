@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" role="img" aria-label="Stay Healthy">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8fb1"/>
+      <stop offset=".55" stop-color="#ff3d6e"/>
+      <stop offset="1" stop-color="#ffc46b"/>
+    </linearGradient>
+  </defs>
+  <!-- mark -->
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="#000"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="16.5" fill="none" stroke="rgba(255,255,255,.16)"/>
+  <path d="M32 51S13 40.2 13 27.6C13 20.6 18.4 16 24.2 16c3.6 0 6.4 1.7 7.8 4.1C33.4 17.7 36.2 16 39.8 16 45.6 16 51 20.6 51 27.6 51 40.2 32 51 32 51Z" fill="url(#lg)"/>
+  <path d="M18 32.5h7.2l2.6-5.6 4.4 11 2.8-5.4H46" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- wordmark -->
+  <text x="78" y="34" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#f5f7fa" letter-spacing="-.4">Stay<tspan fill="url(#lg)"> Healthy</tspan></text>
+  <text x="79" y="50" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#9aa3b2" letter-spacing="3.4">FEEL GOOD TV</text>
+</svg>
