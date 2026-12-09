@@ -136,9 +136,11 @@ stay-healthy-next/
 ### How the API layer works
 
 - `lib/pornapi.js` is **server-only**. It reads `process.env.PORNAPI_KEY`, forwards it upstream as
-  `Authorization: Bearer …` + `X-VL-Key`, and whitelists the documented query parameters per
-  endpoint. It keeps the provider's ready-made `embed_url` as `playback_url` (adding autoplay
-  when requested), falling back to `?vl_embed=<id>` only when the provider omits it.
+  `Authorization: Bearer …` + `X-VL-Key`, and validates the documented query parameters, ranges,
+  enums, dates, booleans, and ID lists before spending quota. It keeps the provider's ready-made
+  `embed_url` as `playback_url` (adding autoplay when requested), falling back to `?vl_embed=<id>`
+  only when the provider omits it, and preserves the provider's `embed_code`. Successful
+  responses are shape-checked before they reach the UI.
 - Each route under `app/api/` is a thin serverless function using that helper.
 - Caching: short `public, s-maxage=…, stale-while-revalidate=…` response headers on lists and
   longer ones on stats/taxonomies, so the hosting CDN absorbs traffic and you stay comfortably
@@ -146,8 +148,9 @@ stay-healthy-next/
   are never mixed between keys. Requests include a normal user agent plus the deployment's
   `Origin`/`Referer` when available. If a host rejects the `Authorization` header with a 403,
   the proxy retries once using the documented `X-VL-Key` header alone.
-- Errors map to clean JSON: `400` for bad ids / short searches, `502/504` when upstream fails,
-  upstream `401/429` passed through with their message.
+- Errors map to clean JSON: `400` for invalid ids/queries, `502/504` for invalid or unreachable
+  upstream responses, and upstream `401/403/429` passed through with their message. Provider
+  `Retry-After` and `X-RateLimit-*` headers are forwarded to the browser.
 
 ### Front-end
 
@@ -157,7 +160,8 @@ stay-healthy-next/
 - Same features as v1: age gate (18+), live hero stats, collections (New / Trending / Most viewed /
   4K / Full length), sort, debounced search, pagination, watch dialog with deep links (`?v=id`),
   skeletons, and a design-preserving *Preview mode* when no key is configured (`keyConfigured`
-  comes from the server, no extra round-trip).
+  comes from the server, no extra round-trip). Playback uses the documented `/player/{id}`
+  endpoint, with `/videos/{id}` as a compatibility fallback.
 
 ---
 

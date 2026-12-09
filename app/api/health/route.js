@@ -26,6 +26,7 @@ export async function GET(req) {
     service: 'stay-healthy',
     keyConfigured: true,
     upstreamStatus: result.status,
+    rateLimit: result.headers || {},
     ...(result.status === 200 ? {} : {
       error: result.body && result.body.error,
       code: result.body && result.body.code,
