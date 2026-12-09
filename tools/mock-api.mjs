@@ -11,7 +11,7 @@
 Then open http://localhost:3000. Set MOCK_EXPECTED_KEY, MOCK_EXPECTED_ORIGIN, or
 MOCK_EXPECTED_UA to make the mock verify request headers. Set MOCK_REQUIRE_HEADER_ONLY=1
 to reject Authorization and exercise the X-VL-Key fallback. Use
-MOCK_MODE=unauthorized / forbidden / rate-limit to test error responses.
+MOCK_MODE=unauthorized / forbidden / cloudflare / rate-limit to test error responses.
    ========================================================================== */
 
 import http from 'node:http';
@@ -82,6 +82,11 @@ const server = http.createServer((req, res) => {
   if (p.startsWith('/thumb/')) {
     const id = Number(p.split('/').pop().replace('.svg', '')) || 0;
     res.writeHead(200, { 'content-type': 'image/svg+xml' }); res.end(thumb(id)); return;
+  }
+  if (process.env.MOCK_MODE === 'cloudflare') {
+    res.writeHead(403, { 'content-type': 'text/html' });
+    res.end('<html><head><title>Just a moment...</title></head><body><div id="challenge-platform">Enable JavaScript and cookies to continue.</div></body></html>');
+    return;
   }
 
   const providedKey = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim()

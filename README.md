@@ -191,6 +191,11 @@ verified this way against the documented response shapes.
    host's IP. `429` means the provider's rate limit or quota was reached. The UI shows these
    errors with a working **Try again** button instead of a permanent skeleton or misleading
    sample cards.
+6. If the error says **“Just a moment… Enable JavaScript and cookies to continue”**, PornAPI's
+   Cloudflare is challenging the server IP before the request reaches the API. This is not an
+   API-key or domain problem, and normal server-side `fetch` cannot solve the challenge. Ask
+   PornAPI to allowlist the hosting provider or disable the challenge for
+   `/wp-json/video-library/v1/*`.
 
 The client aborts stalled requests after 15 seconds, and the server aborts upstream requests
 after 12 seconds, so a failed connection cannot leave the grid loading forever.
