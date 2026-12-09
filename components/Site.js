@@ -99,10 +99,10 @@ export default function Site() {
 
             <div className="container hero-inner">
               <div className="hero-copy">
-                <p className="pill"><span className="pulse" aria-hidden="true"></span> Multi-source free streaming · 5 open libraries</p>
+                <p className="pill"><span className="pulse" aria-hidden="true"></span> Multi-source 18+ streaming · 3 free libraries</p>
                 <h1 id="heroTitle">Stay <span className="grad-text">Healthy.</span><br />Stay happy, stay tuned.</h1>
                 <p className="hero-sub">
-                  Stream from five free video libraries in one dark interface — instant thumbnails,
+                  Stream directly from Eporner, Pornhub, and RedTube in one dark interface — live thumbnails,
                   free embed players, and zero API key setup required.
                 </p>
 
@@ -119,7 +119,7 @@ export default function Site() {
 
                 <dl className="hero-stats" id="heroStats" aria-live="polite">
                   <div><dt>Videos</dt><dd data-stat="videos">—</dd></div>
-                  <div><dt>Sources</dt><dd data-stat="sources">5</dd></div>
+                  <div><dt>Sources</dt><dd data-stat="sources">3</dd></div>
                   <div><dt>Embeds</dt><dd data-stat="embeds">Free</dd></div>
                   <div><dt>API Key</dt><dd data-stat="key">None</dd></div>
                 </dl>
@@ -148,7 +148,7 @@ export default function Site() {
           <section className="strip container" aria-label="Why Stay Healthy">
             <div className="strip-item">
               <span className="strip-ico pink"><svg width="18" height="18"><use href="#i-bolt"/></svg></span>
-              <div><b>Instant playback</b><small>Free embed players from 5 open providers.</small></div>
+              <div><b>Instant playback</b><small>Free embed players from 3 adult providers.</small></div>
             </div>
             <div className="strip-item">
               <span className="strip-ico mint"><svg width="18" height="18"><use href="#i-shield"/></svg></span>
@@ -177,10 +177,8 @@ export default function Site() {
                   <select id="sourceSelect" defaultValue="all">
                     <option value="all">All sources</option>
                     <option value="eporner">Eporner</option>
+                    <option value="pornhub">Pornhub</option>
                     <option value="redtube">RedTube</option>
-                    <option value="dailymotion">Dailymotion</option>
-                    <option value="peertube">PeerTube</option>
-                    <option value="archive">Internet Archive</option>
                   </select>
                 </label>
 
@@ -267,7 +265,7 @@ export default function Site() {
 
             <div className="footer-col footer-note">
               <h4>Good to know</h4>
-              <p>Content is served through public embed APIs (Eporner, RedTube, Dailymotion, PeerTube &amp; Internet Archive). Stay Healthy never hosts video files.</p>
+              <p>Content is served through public embed APIs (Eporner, Pornhub &amp; RedTube). Stay Healthy never hosts video files.</p>
               <p className="muted-small">No personal data is collected. Must be 18 or older to enter.</p>
             </div>
           </div>
