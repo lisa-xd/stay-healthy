@@ -1,204 +1,135 @@
-# Stay Healthy ⚫ · Next.js (Render / Vercel-ready)
+# Stay Healthy · Next.js
 
-A dark, **#000** streaming front-end for your PornAPI catalogue — light, high-contrast links,
-a warm healthy palette (rose → peach, mint accents), the custom logo, and fully responsive
-desktop / tablet / mobile layouts.
+A pure `#000` dark-cinema streaming web application built with **Next.js 14 (App Router)** and **React 18**, featuring server-side multi-provider proxying, dedicated video watch pages with tailored recommendations, mobile-first responsive navigation, and zero API keys required.
 
-**Version 2:** the standalone Express server is gone. This is a full **Next.js 14 (App Router)**
-app where the API proxy lives in **server route handlers**. It runs as a Node web service on
-Render or as serverless functions on Vercel. Your PornAPI key stays in server-side environment
-variables and is never shipped to the browser.
+> **Stay Healthy. Stay Happy. Stay Hungry.**
 
 ---
 
-## 1 · Why Next.js instead of the Express version
+## Features
 
-| | Express build (v1) | Next.js build (v2, this one) |
-|---|---|---|
-| Hosting | Needs a long-lived Node process (VPS, Render, Railway…) | Node web service on Render, or serverless functions on Vercel |
-| API proxy | One Express middleware | File-based route handlers under `app/api/` |
-| Caching | In-memory `Map` (dies with the process) | CDN `s-maxage` / `stale-while-revalidate` response headers |
-| Scaling | You scale the box | Managed by the hosting provider |
-| Config | `.env` file | Hosting provider → Environment Variables |
-
-Both builds share the same CSS theme, logo, and UI logic — the Next.js version just swaps
-the transport for serverless route handlers.
+- **Zero-Key Built-In Server Proxy**: Aggregates live catalogs from **Eporner** and **Pornhub** through Next.js Route Handlers (`app/api/*`), resolving thumbnails, playback streams, and related videos server-side with no VPN or external API key required.
+- **Dedicated Watch Pages (`/watch/[id]`)**: Every title opens on its own theater route with a proxy MP4 player, quality controls (`4K` / `HD` / `SD` where available), provider embed fallback, metadata, topic tags, share link copy, and curated **Up Next** recommendations.
+- **Responsive Multi-Device Layout**:
+  - **Desktop (`>= 900px`)**: Split hero with an interactive 3D kinetic cinema prism stage, top navigation bar, keyboard-shortcut search (`/`), and a 4-column catalog grid.
+  - **Mobile & Tablet (`< 900px`)**: Compact header with collapsible search drawer, full-bleed hero copy and actions, 1–2 column grids, and a fixed bottom thumb-zone tab bar (`Explore`, `Trending`, `4K UHD`, `Search`).
+- **Asset-Driven Icon & Brand System**: All UI icons (`public/assets/icons/*.svg`) and brand marks (`public/assets/img/logo.svg`, `public/assets/img/favicon.svg`) live in `public/assets/` with `must-revalidate` cache headers and zero inline SVG markup in components.
+- **Privacy & Age Gate**: 18+ confirmation modal persisted via a single cookie (`sh_age=1`) and `localStorage` fallback. No user accounts or server-side viewing history.
 
 ---
 
-## 2 · Run locally
+## Quick Start
+
+### Prerequisites
+
+- **Node.js `18.18+`**
+- `npm` (or `bun`)
+
+### Run Locally
 
 ```bash
-cd stay-healthy-next
 npm install
-
-cp .env.example .env.local        # add PORNAPI_KEY (and EMBED_APP_ID if you have one)
-npm run dev                       # → http://localhost:3000
+cp .env.example .env.local   # Optional: set SITE_URL if deploying behind a custom domain
+npm run dev                  # Starts Next.js on http://localhost:3000
 ```
 
-`PORNAPI_KEY` is **server-only**. Do not rename it to `NEXT_PUBLIC_PORNAPI_KEY` and do not
-commit `.env.local`. After changing an environment variable, restart `next dev`; on Render or
-Vercel, redeploy so the running service picks up the new value.
-
-Node **18.18+**. No database, no build config to edit.
+No database or third-party API credentials are required to run locally or in production.
 
 ---
 
-## 3 · Deploy
+## Project Structure
 
-### Option A — Render (Node web service)
-
-Create a **Web Service** from this repository and use:
-
-| Setting | Value |
-|---|---|
-| Language | Node |
-| Build command | `npm ci && npm run build` |
-| Start command | `npm run start -- -H 0.0.0.0 -p $PORT` |
-| Health check path | `/api/health` |
-
-Add the same environment variables listed below. Render provides `RENDER_EXTERNAL_URL`
-automatically; the API proxy uses it as the provider-facing `Origin`/`Referer`. You can override
-the public site URL with `SITE_URL` if needed.
-
-Do **not** choose a Render Static Site for this project: static hosting cannot run the
-server-side `/api/*` proxy or protect `PORNAPI_KEY`.
-
-### Option B — Vercel dashboard (no CLI needed)
-
-1. Push this folder to a Git repo (GitHub / GitLab / Bitbucket).
-2. **vercel.com → Add New → Project → Import** the repo.
-3. Framework preset is detected as **Next.js** — leave the defaults
-   (Build `next build`, no output override). `vercel.json` pins the runtime.
-4. **Settings → Environment Variables** — add:
-
-   | Name | Value |
-   |---|---|
-   | `PORNAPI_KEY` | your PornAPI key |
-   | `PORNAPI_BASE` | `https://pornapi.sbs/wp-json/video-library/v1` |
-   | `EMBED_BASE` | `https://pornapi.sbs/` |
-   | `EMBED_APP_ID` | `vlp_…` (optional) |
-
-5. **Deploy.** Done — the site and the `/api/*` proxy are live on your `*.vercel.app` domain.
-
-### Option C — Vercel CLI
-
-```bash
-npm i -g vercel
-vercel                    # link / first deploy (preview)
-vercel env add PORNAPI_KEY   # repeat for the other variables
-vercel --prod             # production
-```
-
-### After deploying — one manual step (important)
-
-The PornAPI **player only plays on approved domains**. In the PornAPI portal
-(My app → Domains) add:
-
-- your production domain (`your-site.onrender.com`, `your-site.vercel.app`, or a custom domain), and
-- `localhost` while developing.
-
-Until the domain is approved you'll see the provider's "Video unavailable — embedding is
-limited to approved domains" notice inside the player; cards, search and metadata all work
-regardless.
-
-> Optional: add a custom domain in Vercel → Settings → Domains, and use that same domain in
-> your PornAPI app's approved list.
-
----
-
-## 4 · Project structure
-
-```
-stay-healthy-next/
+```text
+.
 ├─ app/
-│  ├─ layout.js               Root layout: metadata, viewport, theme colour
-│  ├─ page.js                 Server component → passes `keyConfigured` to the client shell
-│  ├─ not-found.js            404 page
-│  ├─ globals.css             ← the full theme (tokens, components, responsive rules)
-│  └─ api/                    Serverless route handlers (the key lives here, server-side only)
-│     ├─ videos/route.js      GET /api/videos
-│     ├─ videos/[id]/route.js GET /api/videos/:id
-│     ├─ search/route.js      GET /api/search?q=
-│     ├─ player/[id]/route.js GET /api/player/:id
-│     ├─ config/route.js      GET /api/config (safe key/base diagnostics)
-│     └─ taxonomies, tags, channels, networks, actors, stats, health
-├─ components/Site.js         Client shell (markup: header, hero, grid, dialogs, footer)
-├─ lib/pornapi.js             Shared server helpers: key, URL builder, whitelists, caching
-├─ lib/ui.js                  UI logic (bundled and mounted once by <Site/>)
-├─ public/
-│  └─ assets/img/logo.svg     Custom logo + favicon
-├─ tools/mock-api.mjs         Local mock of the PornAPI endpoints (dev only)
-├─ .env.example               Server-side environment template (no secrets)
-└─ vercel.json                Framework + function duration config
+│  ├─ layout.js                 Root HTML layout, Google Fonts, favicon, and metadata
+│  ├─ globals.css               Complete dark theme tokens, responsive rules, and 3D stage keyframes
+│  ├─ page.js                   Server-rendered landing & browse view with query/source sync
+│  ├─ not-found.js              404 fallback page
+│  ├─ watch/[id]/page.js        Dedicated video theater route with dynamic metadata & suggestions
+│  └─ api/
+│     ├─ videos/route.js        GET /api/videos — Unified catalog feed (New, Trending, 4K, Longest)
+│     ├─ videos/[id]/route.js   GET /api/videos/:id — Single video details
+│     ├─ search/route.js        GET /api/search?q= — Cross-provider search
+│     ├─ stream/[id]/route.js   GET /api/stream/:id — Direct proxied MP4 stream resolver (Range-aware)
+│     ├─ player/[id]/route.js   GET /api/player/:id — Player / embed metadata resolver
+│     ├─ related/[id]/route.js  GET /api/related/:id — Related video suggestions
+│     ├─ thumb/route.js         GET /api/thumb?url= — Allowlisted server-side thumbnail proxy
+│     ├─ stats/route.js         GET /api/stats — Aggregated provider counts
+│     ├─ taxonomies/route.js    GET /api/taxonomies — Available sources & category metadata
+│     ├─ channels/route.js      GET /api/channels — Supported provider list
+│     ├─ networks/route.js      GET /api/networks — Supported network list
+│     ├─ tags/route.js          GET /api/tags — Tag taxonomy endpoint
+│     ├─ actors/route.js        GET /api/actors — Performer taxonomy endpoint
+│     ├─ config/route.js        GET /api/config — Safe runtime configuration summary
+│     └─ health/route.js        GET /api/health (?deep=1) — Liveness & live provider check
+├─ components/
+│  ├─ AgeGate.js                18+ age verification dialog
+│  ├─ BrowseClient.js           Landing hero, source/sort controls, collection tabs, grid, and pagination
+│  ├─ HeroKineticStage.js       Desktop-only interactive 3D cinema prism stage
+│  ├─ Icons.js                  CSS-masked UI icons backed by /public/assets/icons/*.svg
+│  ├─ SiteFooter.js             Responsive footer with quick browse filters and age-gate trigger
+│  ├─ SiteHeader.js             Sticky navigation bar, `/` search shortcut, mobile drawer & bottom tab bar
+│  ├─ VideoCard.js              Catalog card with proxied poster, duration, 4K badge, and watch link
+│  └─ WatchClient.js            Cinema player (MP4 proxy + embed toggle), quality selector, and Up Next rail
+├─ lib/
+│  ├─ format.js                 URL helpers, duration/view formatters, and collection definitions
+│  └─ providers.js              Eporner & Pornhub adapters, allowlisted hosts, and proxy utilities
+├─ public/assets/
+│  ├─ icons/                    17 monochrome UI SVG icons rendered via CSS masks
+│  └─ img/                      Website logo (logo.svg) and favicon (favicon.svg)
+├─ tools/mock-api.mjs           Optional local mock server for offline testing
+├─ next.config.mjs              Standalone build config, favicon rewrites, and cache headers
+└─ vercel.json                  Vercel serverless function timeout configuration
 ```
 
-### How the API layer works
+---
 
-- `lib/pornapi.js` is **server-only**. It reads `process.env.PORNAPI_KEY`, forwards it upstream as
-  `Authorization: Bearer …` + `X-VL-Key`, and validates the documented query parameters, ranges,
-  enums, dates, booleans, and ID lists before spending quota. It keeps the provider's ready-made
-  `embed_url` as `playback_url` (adding autoplay when requested), falling back to `?vl_embed=<id>`
-  only when the provider omits it, and preserves the provider's `embed_code`. Successful
-  responses are shape-checked before they reach the UI.
-- Each route under `app/api/` is a thin serverless function using that helper.
-- Caching: short `public, s-maxage=…, stale-while-revalidate=…` response headers on lists and
-  longer ones on stats/taxonomies, so the hosting CDN absorbs traffic and you stay comfortably
-  inside your PornAPI rate limits. Upstream fetches use `no-store` so authenticated responses
-  are never mixed between keys. Requests include a normal user agent plus the deployment's
-  `Origin`/`Referer` when available. If a host rejects the `Authorization` header with a 403,
-  the proxy retries once using the documented `X-VL-Key` header alone.
-- Errors map to clean JSON: `400` for invalid ids/queries, `502/504` for invalid or unreachable
-  upstream responses, and upstream `401/403/429` passed through with their message. Provider
-  `Retry-After` and `X-RateLimit-*` headers are forwarded to the browser.
+## Scripts
 
-### Front-end
-
-- Vanilla-module UI (`lib/ui.js`) bundled with `components/Site.js` and mounted once via
-  `useEffect` — no framework state to hydrate the grid, no layout shift, and no dependent
-  public chunks that can fail to load.
-- Same features as v1: age gate (18+), live hero stats, collections (New / Trending / Most viewed /
-  4K / Full length), sort, debounced search, pagination, watch dialog with deep links (`?v=id`),
-  skeletons, and a design-preserving *Preview mode* when no key is configured (`keyConfigured`
-  comes from the server, no extra round-trip). Playback uses the documented `/player/{id}`
-  endpoint, with `/videos/{id}` as a compatibility fallback.
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server on `0.0.0.0:3000` |
+| `npm run build` | Build the production Next.js standalone bundle |
+| `npm run start` | Serve the production build on `0.0.0.0:3000` |
+| `npm run mock` | Run `tools/mock-api.mjs` for local offline API testing |
 
 ---
 
-## 5 · Verify without spending quota
+## Environment Variables
 
-```bash
-node tools/mock-api.mjs                       # terminal 1 — mock PornAPI on :3999
-PORNAPI_KEY=test PORNAPI_BASE=http://127.0.0.1:3999 npm run dev   # terminal 2
-```
+Only one optional variable is used (see `.env.example`):
 
-The whole flow (cards + posters, pagination, search, watch dialog, embed URL builder) was
-verified this way against the documented response shapes.
+| Variable | Required | Description |
+|---|---|---|
+| `SITE_URL` | No | Canonical public site URL for metadata or deployment origin headers |
 
 ---
 
-## 6 · Troubleshooting a blank or stuck grid
+## Deployment
 
-1. Open `/api/health`. It should return `{"ok":true,"service":"stay-healthy","keyConfigured":true}`.
-   If `keyConfigured` is `false`, the running server cannot see `PORNAPI_KEY`.
-2. Open `/api/health?deep=1`. This makes one real request to the provider's `/stats` endpoint
-   and reports whether the key, network and `PORNAPI_BASE` are working.
-3. Open `/api/config` to confirm the configured API base (the key itself is never returned).
-4. After adding or rotating a key, restart local development or redeploy on Render/Vercel.
-   Environment changes do not update an already-running server.
-5. A `401` means the key was rejected. A `403` means access was blocked: verify `PORNAPI_BASE`,
-   approve the deployment domain in PornAPI, and check whether the provider is blocking the
-   host's IP. `429` means the provider's rate limit or quota was reached. The UI shows these
-   errors with a working **Try again** button instead of a permanent skeleton or misleading
-   sample cards.
+### Vercel
 
-The client aborts stalled requests after 15 seconds, and the server aborts upstream requests
-after 12 seconds, so a failed connection cannot leave the grid loading forever.
+1. Import the repository in Vercel (**Next.js** framework preset is detected automatically).
+2. `vercel.json` configures `maxDuration: 15` seconds for `app/api/**/route.js`.
+3. Deploy directly — no extra environment variables are required.
+
+### Node Web Service (Render / Docker / VPS)
+
+- **Build command**: `npm ci && npm run build`
+- **Start command**: `npm run start -- -H 0.0.0.0 -p $PORT`
+- **Health check path**: `/api/health` (or `/api/health?deep=1` to verify live upstream connectivity)
 
 ---
 
-## 7 · Notes
+## Diagnostics
 
-- Content is streamed by the provider; this site never hosts video files.
-- 18+ only. The age gate stores a single cookie (`sh_age=1`); no personal data is collected.
-- The Express version from v1 is kept in `../stay-healthy/` if you ever want to self-host instead.
+- `GET /api/health` returns `{"ok": true, "service": "stay-healthy", "keyRequired": false, "providers": ["all", "eporner", "pornhub"]}`.
+- `GET /api/health?deep=1` tests live connectivity to each upstream provider and reports availability per source.
+- Client requests use a 16-second abort timeout and server upstream fetches use strict timeouts with clean retry actions in the UI if a provider is temporarily slow.
+
+---
+
+## Disclaimer
+
+This application acts as a front-end viewer and server-side metadata/stream proxy for third-party public sources and does not permanently host media files. Intended strictly for adults (**18+ only**).

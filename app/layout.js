@@ -1,7 +1,7 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Stay Healthy — Feel-Good TV, anytime',
+  title: 'Stay Healthy — Stay Happy. Stay Hungry.',
   description:
     'Stay Healthy is a fast, responsive dark streaming experience with proxied playback, dedicated video pages, and curated recommendations.',
   applicationName: 'Stay Healthy',
@@ -11,7 +11,7 @@ export const metadata = {
     apple: '/assets/img/favicon.svg?v=20261210',
   },
   openGraph: {
-    title: 'Stay Healthy — Feel-Good TV, anytime',
+    title: 'Stay Healthy — Stay Happy. Stay Hungry.',
     description: 'Fast, responsive dark streaming with dedicated video pages and proxied playback.',
     type: 'website',
     siteName: 'Stay Healthy',

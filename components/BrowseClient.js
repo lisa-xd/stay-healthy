@@ -23,6 +23,7 @@ import {
 import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
 import VideoCard from './VideoCard';
+import HeroKineticStage from './HeroKineticStage';
 import AgeGate from './AgeGate';
 
 const FEED_LIST = [
@@ -69,7 +70,7 @@ export default function BrowseClient({
     setError(initialError || '');
   }, [initialState, initialData, initialError]);
 
-  const featured = items[0] || null;
+  const featured = items[0] || initialData?.items?.[0] || null;
 
   const syncUrl = useCallback((next) => {
     try {
@@ -251,72 +252,6 @@ export default function BrowseClient({
   const sourceName = SOURCE_LABELS[source] || 'All sources';
   const totalCount = pagination?.total ?? items.length;
 
-  const scrollToBrowse = () => {
-    if (browseRef.current) {
-      const y = browseRef.current.getBoundingClientRect().top + window.scrollY - 76;
-      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-    }
-  };
-
-  const jumpToCollection = (nextFeed) => {
-    handleSelectFeed(nextFeed);
-    scrollToBrowse();
-  };
-
-  const jumpToTopic = (topic) => {
-    clearTimeout(searchDebounceRef.current);
-    setSearchInput(topic);
-    setQ(topic);
-    setPage(1);
-    syncUrl({ source, feed, q: topic, page: 1 });
-    fetchVideos({
-      nextSource: source,
-      nextFeed: feed,
-      nextQ: topic,
-      nextPage: 1,
-      nextOrderby: orderby,
-      nextOrder: order,
-    });
-    scrollToBrowse();
-  };
-
-  const QUICK_PICKS = [
-    {
-      num: '01',
-      feed: 'new',
-      title: 'Fresh Releases',
-      desc: 'Newest additions updated continuously',
-      accent: 'rose',
-      Icon: PlayIcon,
-    },
-    {
-      num: '02',
-      feed: 'trending',
-      title: 'Trending Now',
-      desc: 'Most watched picks right now',
-      accent: 'peach',
-      Icon: FlameIcon,
-    },
-    {
-      num: '03',
-      feed: '4k',
-      title: '4K Ultra HD',
-      desc: 'Sharp high-definition streams',
-      accent: 'mint',
-      Icon: BoltIcon,
-    },
-    {
-      num: '04',
-      feed: 'longest',
-      title: 'Full Length',
-      desc: 'Extended uninterrupted sessions',
-      accent: 'violet',
-      Icon: ClockIcon,
-    },
-  ];
-
-  const QUICK_TOPICS = ['HD', 'POV', 'Amateur', 'Latina', 'Massage', 'Brunette'];
-
   return (
     <div className="site-shell">
       <SiteHeader
@@ -327,7 +262,7 @@ export default function BrowseClient({
       />
 
       <main className="main-content">
-        {/* ══════════════ CLEAN SPLIT HERO + QUICK DISCOVER ══════════════ */}
+        {/* ══════════════ SPLIT HERO + DESKTOP KINETIC STAGE ══════════════ */}
         <section className="hero" aria-labelledby="heroTitle">
           <div className="hero-glow" aria-hidden="true" />
           <div className="container hero-grid">
@@ -336,7 +271,9 @@ export default function BrowseClient({
               <h1 id="heroTitle">
                 Stay <span className="grad-text">Healthy.</span>
                 <br />
-                Feel-good cinema, anytime.
+                Stay Happy.
+                <br />
+                Stay Hungry.
               </h1>
               <p className="hero-lead">
                 Explore thousands of HD and 4K titles in a calm, distraction-free theater made for every screen.
@@ -361,48 +298,7 @@ export default function BrowseClient({
               </div>
             </div>
 
-            <div className="hero-discover" aria-label="Quick collections">
-              <div className="discover-grid">
-                {QUICK_PICKS.map(({ num, feed: fId, title, desc, accent, Icon }) => {
-                  const isCurrent = !q && feed === fId;
-                  return (
-                    <button
-                      key={fId}
-                      type="button"
-                      className={`discover-tile accent-${accent} ${isCurrent ? 'is-selected' : ''}`}
-                      onClick={() => jumpToCollection(fId)}
-                    >
-                      <div className="tile-top">
-                        <span className="tile-num">{num}</span>
-                        <span className="tile-ico" aria-hidden="true">
-                          <Icon size={17} />
-                        </span>
-                      </div>
-                      <div className="tile-body">
-                        <span className="tile-title">{title}</span>
-                        <span className="tile-desc">{desc}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="discover-topics">
-                <span className="topics-label">Quick topics</span>
-                <div className="topics-row">
-                  {QUICK_TOPICS.map((topic) => (
-                    <button
-                      key={topic}
-                      type="button"
-                      className={`topic-jump ${q.toLowerCase() === topic.toLowerCase() ? 'is-active' : ''}`}
-                      onClick={() => jumpToTopic(topic)}
-                    >
-                      {topic}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <HeroKineticStage />
           </div>
         </section>
 
