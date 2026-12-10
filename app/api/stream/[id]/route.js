@@ -14,7 +14,7 @@ function pickStream(streams, quality) {
   return streams.find((s) => s.isDefault) || streams[0];
 }
 
-async function openUpstream(stream, rangeHeader) {
+async function openUpstream(stream, rangeHeader, clientSignal) {
   const headers = {
     'User-Agent': UA,
     Accept: '*/*',
@@ -22,11 +22,26 @@ async function openUpstream(stream, rangeHeader) {
   };
   if (rangeHeader) headers.Range = rangeHeader;
 
-  return fetch(stream.url, {
-    headers,
-    cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
-  });
+  const controller = new AbortController();
+  const connectTimer = setTimeout(() => controller.abort(), 15000);
+  const onClientAbort = () => controller.abort();
+  if (clientSignal) {
+    if (clientSignal.aborted) controller.abort();
+    else clientSignal.addEventListener('abort', onClientAbort, { once: true });
+  }
+
+  try {
+    const res = await fetch(stream.url, {
+      headers,
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    clearTimeout(connectTimer);
+    return res;
+  } catch (err) {
+    clearTimeout(connectTimer);
+    throw err;
+  }
 }
 
 export async function GET(req, { params }) {
@@ -41,7 +56,7 @@ export async function GET(req, { params }) {
   }
 
   try {
-    let upstream = await openUpstream(chosen, rangeHeader);
+    let upstream = await openUpstream(chosen, rangeHeader, req.signal);
 
     // Retry once with freshly resolved signed URL if cached URL expired
     if (upstream.status === 403 || upstream.status === 410) {
@@ -50,7 +65,7 @@ export async function GET(req, { params }) {
       streams = await resolveVideoStreams(id, { forceRefresh: true });
       chosen = pickStream(streams, quality);
       if (!chosen) return new Response('Stream expired', { status: 410 });
-      upstream = await openUpstream(chosen, rangeHeader);
+      upstream = await openUpstream(chosen, rangeHeader, req.signal);
     }
 
     if (!upstream.ok && upstream.status !== 206) {

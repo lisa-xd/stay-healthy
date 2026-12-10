@@ -3,7 +3,7 @@ import './globals.css';
 export const metadata = {
   title: 'Stay Healthy — Feel-Good TV, anytime',
   description:
-    'Stay Healthy is a clean, fast, dark streaming experience: browse thousands of feel-good videos, search what you love, and watch in full quality on any device.',
+    'Stay Healthy is a fast, responsive dark streaming experience with proxied playback, dedicated video pages, and curated recommendations.',
   applicationName: 'Stay Healthy',
   icons: {
     icon: '/assets/img/favicon.svg',
@@ -11,7 +11,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'Stay Healthy — Feel-Good TV, anytime',
-    description: 'A clean, fast, dark streaming experience for your feel-good moments.',
+    description: 'Fast, responsive dark streaming with dedicated video pages and proxied playback.',
     type: 'website',
     siteName: 'Stay Healthy',
   },
@@ -29,6 +29,14 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
