@@ -6,8 +6,9 @@ export const metadata = {
     'Stay Healthy is a fast, responsive dark streaming experience with proxied playback, dedicated video pages, and curated recommendations.',
   applicationName: 'Stay Healthy',
   icons: {
-    icon: '/assets/img/favicon.svg',
-    apple: '/assets/img/favicon.svg',
+    icon: [{ url: '/assets/img/favicon.svg?v=20261210', type: 'image/svg+xml' }],
+    shortcut: '/assets/img/favicon.svg?v=20261210',
+    apple: '/assets/img/favicon.svg?v=20261210',
   },
   openGraph: {
     title: 'Stay Healthy — Feel-Good TV, anytime',

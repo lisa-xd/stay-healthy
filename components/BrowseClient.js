@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   FEEDS,
   SOURCE_LABELS,
   SOURCES,
   fmtNum,
-  fmtViews,
-  safeUrl,
   watchHref,
 } from '@/lib/format';
 import {
@@ -51,20 +49,12 @@ export default function BrowseClient({
 
   const [items, setItems] = useState(initialData?.items || []);
   const [pagination, setPagination] = useState(initialData?.pagination || null);
-  const [stats, setStats] = useState(initialStats || null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(initialError || '');
-
-  const [spotlight, setSpotlight] = useState(
-    (initialData?.items && initialData.items[0]) || null
-  );
-  const [spotlightImgLoaded, setSpotlightImgLoaded] = useState(false);
-  const [spotlightImgErr, setSpotlightImgErr] = useState(false);
 
   const reqSeqRef = useRef(0);
   const searchDebounceRef = useRef(null);
   const browseRef = useRef(null);
-  const spotlightImgRef = useRef(null);
 
   useEffect(() => {
     setSource(initialState.source || 'all');
@@ -76,24 +66,10 @@ export default function BrowseClient({
     setOrder(initialState.order || 'desc');
     setItems(initialData?.items || []);
     setPagination(initialData?.pagination || null);
-    setStats(initialStats || null);
     setError(initialError || '');
-    if (initialData?.items && initialData.items[0]) {
-      setSpotlight(initialData.items[0]);
-    }
-  }, [initialState, initialData, initialStats, initialError]);
+  }, [initialState, initialData, initialError]);
 
-  const featured = useMemo(() => spotlight || items[0] || null, [spotlight, items]);
-  const featuredPoster = safeUrl(featured?.poster?.local_url || featured?.poster);
-
-  useEffect(() => {
-    setSpotlightImgLoaded(false);
-    setSpotlightImgErr(false);
-    const img = spotlightImgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setSpotlightImgLoaded(true);
-    }
-  }, [featuredPoster]);
+  const featured = items[0] || null;
 
   const syncUrl = useCallback((next) => {
     try {
@@ -106,19 +82,6 @@ export default function BrowseClient({
       window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
     } catch {
       /* ignore sandboxed history restrictions */
-    }
-  }, []);
-
-  const fetchStats = useCallback(async (src) => {
-    try {
-      const res = await fetch(`/api/stats?source=${encodeURIComponent(src)}`, {
-        cache: 'no-store',
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data && typeof data === 'object') setStats(data);
-    } catch {
-      /* keep existing stats */
     }
   }, []);
 
@@ -167,9 +130,6 @@ export default function BrowseClient({
         const nextItems = Array.isArray(data.items) ? data.items : [];
         setItems(nextItems);
         setPagination(data.pagination || null);
-        if (nextItems[0] && !nextQ && nextPage === 1) {
-          setSpotlight(nextItems[0]);
-        }
       } catch (err) {
         if (seq !== reqSeqRef.current) return;
         const msg =
@@ -220,7 +180,6 @@ export default function BrowseClient({
       nextOrderby: orderby,
       nextOrder: order,
     });
-    fetchStats(valid);
   }
 
   function handleSortChange(val) {
@@ -291,7 +250,72 @@ export default function BrowseClient({
   const activeFeedObj = FEEDS[feed] || FEEDS.new;
   const sourceName = SOURCE_LABELS[source] || 'All sources';
   const totalCount = pagination?.total ?? items.length;
-  const statVideos = stats?.total_videos ? fmtNum(stats.total_videos) : totalCount ? fmtNum(totalCount) : '—';
+
+  const scrollToBrowse = () => {
+    if (browseRef.current) {
+      const y = browseRef.current.getBoundingClientRect().top + window.scrollY - 76;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+  };
+
+  const jumpToCollection = (nextFeed) => {
+    handleSelectFeed(nextFeed);
+    scrollToBrowse();
+  };
+
+  const jumpToTopic = (topic) => {
+    clearTimeout(searchDebounceRef.current);
+    setSearchInput(topic);
+    setQ(topic);
+    setPage(1);
+    syncUrl({ source, feed, q: topic, page: 1 });
+    fetchVideos({
+      nextSource: source,
+      nextFeed: feed,
+      nextQ: topic,
+      nextPage: 1,
+      nextOrderby: orderby,
+      nextOrder: order,
+    });
+    scrollToBrowse();
+  };
+
+  const QUICK_PICKS = [
+    {
+      num: '01',
+      feed: 'new',
+      title: 'Fresh Releases',
+      desc: 'Newest additions updated continuously',
+      accent: 'rose',
+      Icon: PlayIcon,
+    },
+    {
+      num: '02',
+      feed: 'trending',
+      title: 'Trending Now',
+      desc: 'Most watched picks right now',
+      accent: 'peach',
+      Icon: FlameIcon,
+    },
+    {
+      num: '03',
+      feed: '4k',
+      title: '4K Ultra HD',
+      desc: 'Sharp high-definition streams',
+      accent: 'mint',
+      Icon: BoltIcon,
+    },
+    {
+      num: '04',
+      feed: 'longest',
+      title: 'Full Length',
+      desc: 'Extended uninterrupted sessions',
+      accent: 'violet',
+      Icon: ClockIcon,
+    },
+  ];
+
+  const QUICK_TOPICS = ['HD', 'POV', 'Amateur', 'Latina', 'Massage', 'Brunette'];
 
   return (
     <div className="site-shell">
@@ -303,26 +327,26 @@ export default function BrowseClient({
       />
 
       <main className="main-content">
-        {/* ══════════════ SPLIT HERO + LIVE SPOTLIGHT ══════════════ */}
+        {/* ══════════════ CLEAN SPLIT HERO + QUICK DISCOVER ══════════════ */}
         <section className="hero" aria-labelledby="heroTitle">
           <div className="hero-glow" aria-hidden="true" />
           <div className="container hero-grid">
             <div className="hero-copy">
-              <p className="hero-eyebrow">Direct Proxy Streaming · No VPN or API Key</p>
+              <p className="hero-eyebrow">18+ Curated Dark Cinema</p>
               <h1 id="heroTitle">
                 Stay <span className="grad-text">Healthy.</span>
                 <br />
-                Stream straight, zero friction.
+                Feel-good cinema, anytime.
               </h1>
               <p className="hero-lead">
-                Watch full HD and 4K videos from Eporner and Pornhub through our built-in server proxy. Every video opens on its own cinema page with quality controls and tailored suggestions.
+                Explore thousands of HD and 4K titles in a calm, distraction-free theater made for every screen.
               </p>
 
               <div className="hero-actions">
                 {featured ? (
                   <Link className="btn btn-primary btn-lg" href={watchHref(featured.id)}>
                     <PlayIcon size={18} />
-                    <span>Watch Spotlight</span>
+                    <span>Watch Now</span>
                   </Link>
                 ) : (
                   <a className="btn btn-primary btn-lg" href="#browse">
@@ -335,84 +359,49 @@ export default function BrowseClient({
                   <ArrowRightIcon size={18} />
                 </a>
               </div>
-
-              <dl className="hero-stats" aria-label="Library overview">
-                <div className="hero-stat">
-                  <dt>Catalog</dt>
-                  <dd>{statVideos}</dd>
-                </div>
-                <div className="hero-stat">
-                  <dt>Providers</dt>
-                  <dd>{source === 'all' ? '2 Live' : sourceName}</dd>
-                </div>
-                <div className="hero-stat">
-                  <dt>Playback</dt>
-                  <dd>Proxy MP4</dd>
-                </div>
-                <div className="hero-stat">
-                  <dt>Access</dt>
-                  <dd>No VPN</dd>
-                </div>
-              </dl>
             </div>
 
-            <div className="hero-spotlight">
-              {featured ? (
-                <Link
-                  href={watchHref(featured.id)}
-                  className="spotlight-card"
-                  aria-label={`Watch featured video: ${featured.title}`}
-                >
-                  <div className="spotlight-media">
-                    <div className="card-fallback" aria-hidden="true">
-                      <PlayIcon size={34} />
-                    </div>
-                    {featuredPoster && !spotlightImgErr ? (
-                      <img
-                        ref={spotlightImgRef}
-                        src={featuredPoster}
-                        alt={featured.title || 'Featured video'}
-                        loading="eager"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        className={spotlightImgLoaded ? 'is-loaded' : ''}
-                        onLoad={() => setSpotlightImgLoaded(true)}
-                        onError={() => setSpotlightImgErr(true)}
-                      />
-                    ) : null}
-                    <div className="spotlight-scrim" aria-hidden="true" />
-                    <span className="spotlight-tag">Featured</span>
-                    {featured.duration_formatted ? (
-                      <span className="card-dur">{featured.duration_formatted}</span>
-                    ) : null}
-                    <span className="spotlight-play" aria-hidden="true">
-                      <PlayIcon size={24} />
-                    </span>
-                  </div>
-                  <div className="spotlight-info">
-                    <h2 className="spotlight-title">{featured.title}</h2>
-                    <p className="spotlight-meta">
-                      <span>{featured.source_label || featured.channel?.name || 'Live'}</span>
-                      {featured.views != null ? (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span>{fmtViews(featured.views)} views</span>
-                        </>
-                      ) : null}
-                      {featured.has_4k ? (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span className="meta-4k">4K UHD</span>
-                        </>
-                      ) : null}
-                    </p>
-                  </div>
-                </Link>
-              ) : (
-                <div className="spotlight-card spotlight-placeholder" aria-hidden="true">
-                  <div className="spotlight-media" />
+            <div className="hero-discover" aria-label="Quick collections">
+              <div className="discover-grid">
+                {QUICK_PICKS.map(({ num, feed: fId, title, desc, accent, Icon }) => {
+                  const isCurrent = !q && feed === fId;
+                  return (
+                    <button
+                      key={fId}
+                      type="button"
+                      className={`discover-tile accent-${accent} ${isCurrent ? 'is-selected' : ''}`}
+                      onClick={() => jumpToCollection(fId)}
+                    >
+                      <div className="tile-top">
+                        <span className="tile-num">{num}</span>
+                        <span className="tile-ico" aria-hidden="true">
+                          <Icon size={17} />
+                        </span>
+                      </div>
+                      <div className="tile-body">
+                        <span className="tile-title">{title}</span>
+                        <span className="tile-desc">{desc}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="discover-topics">
+                <span className="topics-label">Quick topics</span>
+                <div className="topics-row">
+                  {QUICK_TOPICS.map((topic) => (
+                    <button
+                      key={topic}
+                      type="button"
+                      className={`topic-jump ${q.toLowerCase() === topic.toLowerCase() ? 'is-active' : ''}`}
+                      onClick={() => jumpToTopic(topic)}
+                    >
+                      {topic}
+                    </button>
+                  ))}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </section>

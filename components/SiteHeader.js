@@ -115,7 +115,7 @@ export default function SiteHeader({
       <header className="site-header" id="top">
         <div className="container header-inner">
           <Link className="brand" href="/" aria-label="Stay Healthy — Home">
-            <img src="/assets/img/logo.svg" alt="Stay Healthy" width="160" height="38" />
+            <img src="/assets/img/logo.svg?v=20261210" alt="Stay Healthy" width="160" height="38" />
           </Link>
 
           <nav className="nav" aria-label="Primary navigation">
